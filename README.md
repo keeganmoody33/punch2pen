@@ -1,6 +1,6 @@
 # Punch2Pen (punch2pen) — Real-time speech-to-text for Digital Audio Workstations
 
-punch2pen treats a vocal punch-in as an act of writing, not just audio capture: the artist is choosing words while the DAW records timing. It transcribes vocals inside the DAW in real time, and during playback the Studio Receipt editor shows the **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections bias later transcription through a dictionary.
+punch2pen treats a vocal punch-in as an act of writing, not just audio capture: the artist is choosing words while the DAW records timing. The most unique pockets I've ever got in came from improvising and freestyling. How many metaphors and dopest rhymes were lost because they had to be recovered by listen-back instead of captured in real time and written down? punch2pen transcribes vocals inside the DAW, and during playback the Studio Receipt editor shows the **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections bias later transcription through a dictionary.
 
 ## Artist workflow
 
