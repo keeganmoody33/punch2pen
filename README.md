@@ -1,8 +1,15 @@
 # Punch2Pen (punch2pen) — Real-time speech-to-text for Digital Audio Workstations
 
-punch2pen transcribes vocals inside a DAW in real time. During playback the UI is a **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections feed back into the model.
+punch2pen transcribes vocals inside a DAW in real time. During playback the UI is a **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections bias later transcription through a dictionary.
 
-## Architecture
+## Artist workflow
+
+1. Install the unsigned Mac pkg from the latest GitHub Release (or build it from source below), quit Logic, and insert **punch2pen** on a vocal track.
+2. Punch in or play back vocals; the plugin captures audio while the transport is playing or recording and the local engine transcribes it on the host clock.
+3. Read the **Living Transcript**: the word under the playhead is highlighted, the active line is the title, and past/active/upcoming lines stay distinct.
+4. Click a mis-heard word, apply the correction, and keep punching. Free corrections live only for the engine session; the planned paid profile would make the dictionary portable, but sign-in is not available in the current build.
+
+## Technical architecture
 
 Two cooperating processes communicate over **local TCP on port 7483** using a custom binary protocol defined in `shared/Protocol.h`.
 
@@ -15,7 +22,7 @@ flowchart LR
     subgraph Plugin["JUCE Plugin (VST3 / AU)"]
         RB["AudioRingBuffer<br/>(SPSC lock-free)"]
         IPC_C["IPCClient<br/>(juce::Thread)"]
-        WV["WebViewEditor<br/>(Studio Receipt)"]
+        WV["WebViewEditor<br/>(Living Transcript)"]
     end
 
     subgraph Engine["Engine Daemon (C++)"]
@@ -50,15 +57,15 @@ flowchart LR
 
 | Feature | Implementation |
 |---|---|
-| **Studio Receipt WebView** | One HTML blob in `juce::WebBrowserComponent` (`plugin/Source/ui/public/index.html`); default editor size 400×600, resizable |
+| **Living Transcript WebView** | One HTML blob in `juce::WebBrowserComponent` (`plugin/Source/ui/public/index.html`); default editor size 400×600, resizable |
 | **Polymorphic transcription backend** | Local whisper.cpp (`Transcriber`) or cloud OpenAI Realtime WebSocket API (`OpenAICloudTranscriber`), switchable via CLI `--cloud --api-key=` |
-| **Correction feedback loop** | **Free / lite:** corrections live in a session `Dictionary` (case-sensitive word map + `initial_prompt` bias) and reset when the engine restarts; nothing is written and nothing leaves the machine. **Paid / pro:** sign in inside the plugin; corrections write the active profile's dictionary (`~/.punch2pen/profiles/<id>.json`, synced through `cloud/`). Workspace seats keep each artist's dictionary isolated. See `cloud/README.md`. No prices are set. |
+| **Correction feedback loop** | **Free utility:** corrections live in a session `Dictionary` (case-sensitive word map + `initial_prompt` bias) and reset when the engine restarts; nothing is written and nothing leaves the machine. **Paid profile (planned, not live in this build):** when a profile API is configured and mail delivery exists, sign-in writes the active profile's dictionary (`~/.punch2pen/profiles/<id>.json`, synced through `cloud/`). Workspace seats keep each artist's dictionary isolated. See `cloud/README.md`. No prices are set. |
 | **Transport capture** | Audio captured while the host is playing or recording. Playback of audio already on the track transcribes onto the host clock. Stopped transport does not capture. |
 | **Living Transcript** | WebView highlights the word under the playhead using engine `startTime`/`endTime` |
-| **Click-to-correct UI** | Word click opens the Direction C correction overlay; corrections are submitted via IPC to the engine |
+| **Click-to-correct UI** | Word click opens the correction sheet; corrections are submitted via IPC to the engine |
 | **Plugin state persistence** | `transcriptionMode` and `bpm` saved via ValueTree XML serialization in `getStateInformation` / `setStateInformation` |
 | **Fail-loud local engine** | Missing `~/.punch2pen/models/ggml-base.bin` or a failed `127.0.0.1:7483` bind exits the engine with status 1 |
-| **macOS installer** | Unsigned pkg via `installer/macos/build_pkg.sh` (AU + VST3 + engine). Bundle ID `com.doctaaa.punch2pen`. Codes remain **Dcta / P2pn / aufx**. |
+| **macOS installer** | Unsigned pkg; users should use the latest GitHub Release, while `installer/macos/build_pkg.sh` builds it from source (AU + VST3 + engine). Bundle ID `com.doctaaa.punch2pen`. Codes remain **Dcta / P2pn / aufx**. |
 
 ## Prerequisites
 
@@ -109,11 +116,15 @@ The engine is built with whisper/ggml/ixwebsocket statically linked when possibl
 
 ## macOS installer
 
+For the current Mac build, download the latest unsigned pkg from [GitHub Releases](https://github.com/keeganmoody33/punch2pen/releases) or [punch2pen.com](https://punch2pen.com). It contains the AU, VST3, and engine.
+
+To build the pkg from source instead:
+
 ```bash
 ./installer/macos/build_pkg.sh
 ```
 
-Writes an unsigned `dist/Punch2Pen_Installer.pkg`. Requires CMake plugin builds (`-DPUNCH2PEN_BUILD_PLUGIN=ON`). AU validation after install:
+Writes an unsigned `dist/Punch2Pen_Installer.pkg`; the release workflow renames it to `Punch2Pen-<version>-macOS-unsigned.pkg` for download. Requires CMake plugin builds (`-DPUNCH2PEN_BUILD_PLUGIN=ON`). AU validation after install:
 
 ```bash
 auval -strict -v aufx P2pn Dcta
@@ -164,7 +175,7 @@ CI (no Wrangler browser login): paste repo Actions secrets `CLOUDFLARE_API_TOKEN
 |---|---|
 | `engine/` | Background transcription daemon (whisper.cpp, OpenAI Realtime, IPC server, coordinator loop) |
 | `engine/tests/` | Unit tests for coordinator, dictionary, account manager, profile API client, protocol serialization, OpenAI JSON |
-| `plugin/` | JUCE DAW plugin — audio capture, IPC client, Studio Receipt WebView |
+| `plugin/` | JUCE DAW plugin — audio capture, IPC client, Living Transcript WebView |
 | `plugin/Source/` | C++ plugin sources (`PluginProcessor`, `PluginEditor`, `WebViewEditor`, `IPCClient`, `RingBuffer`) |
 | `plugin/tests/` | Unit tests for RingBuffer, IPCClient, and PluginProcessor state persistence |
 | `shared/` | Protocol definitions shared between plugin and engine (`Protocol.h`) |
@@ -214,7 +225,7 @@ The following items are **planned but not yet implemented**:
 
 **Recently completed:**
 
-- ~~Paid profile path~~ — `AccountManager` + `cloud/` (Convex) give login, a portable per-artist dictionary, and isolated workspace seats. The plugin bridge feeds `window.setActiveProfile({name, kind, detail})`; sign-in UI lands with the Living Transcript WebView.
+- ~~Paid profile plumbing~~ — `AccountManager` + `cloud/` (Convex) implement the profile API contract, portable per-artist dictionaries, and isolated workspace seats, but paid sign-in is not live until mail delivery and a profile API URL are configured. The plugin bridge feeds `window.setActiveProfile({name, kind, detail})`.
 - ~~Expanded test coverage~~ — plugin-side tests now exist for `AudioRingBuffer`, `IPCClient`, and `PluginProcessor` state round-trip (see `plugin/tests/`)
 - ~~CI/CD pipeline~~ — GitHub Actions CI runs engine tests and plugin tests as parallel jobs
 
