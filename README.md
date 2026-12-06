@@ -1,10 +1,10 @@
 # Punch2Pen (punch2pen) — Real-time speech-to-text for Digital Audio Workstations
 
-punch2pen transcribes vocals inside a DAW in real time. During playback the UI is a **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections bias later transcription through a dictionary.
+punch2pen treats a vocal punch-in as an act of writing, not just audio capture: the artist is choosing words while the DAW records timing. It transcribes vocals inside the DAW in real time, and during playback the UI is a **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections bias later transcription through a dictionary.
 
 ## Artist workflow
 
-1. Install the unsigned Mac pkg from the latest GitHub Release (or build it from source below), quit Logic, and insert **punch2pen** on a vocal track.
+1. Quit Logic, install the unsigned Mac pkg from the [latest GitHub Release](https://github.com/keeganmoody33/punch2pen/releases/latest) (or build it from source below), reopen Logic, and insert **punch2pen** on a vocal track.
 2. Punch in or play back vocals; the plugin captures audio while the transport is playing or recording and the local engine transcribes it on the host clock.
 3. Read the **Living Transcript**: the word under the playhead is highlighted, the active line is the title, and past/active/upcoming lines stay distinct.
 4. Click a mis-heard word, apply the correction, and keep punching. Free corrections live only for the engine session; the planned paid profile would make the dictionary portable, but sign-in is not available in the current build.
