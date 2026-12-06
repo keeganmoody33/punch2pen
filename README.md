@@ -1,6 +1,6 @@
 # Punch2Pen (punch2pen) — Real-time speech-to-text for Digital Audio Workstations
 
-punch2pen treats a vocal punch-in as an act of writing, not just audio capture: the artist is choosing words while the DAW records timing. It transcribes vocals inside the DAW in real time, and during playback the UI is a **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections bias later transcription through a dictionary.
+punch2pen treats a vocal punch-in as an act of writing, not just audio capture: the artist is choosing words while the DAW records timing. It transcribes vocals inside the DAW in real time, and during playback the Studio Receipt editor shows the **Living Transcript**: it highlights the word under the playhead and treats the active line as a title. Users can click any word to correct a mis-hear; those corrections bias later transcription through a dictionary.
 
 ## Artist workflow
 
@@ -22,7 +22,7 @@ flowchart LR
     subgraph Plugin["JUCE Plugin (VST3 / AU)"]
         RB["AudioRingBuffer<br/>(SPSC lock-free)"]
         IPC_C["IPCClient<br/>(juce::Thread)"]
-        WV["WebViewEditor<br/>(Living Transcript)"]
+        WV["WebViewEditor<br/>(Studio Receipt)"]
     end
 
     subgraph Engine["Engine Daemon (C++)"]
@@ -57,7 +57,7 @@ flowchart LR
 
 | Feature | Implementation |
 |---|---|
-| **Living Transcript WebView** | One HTML blob in `juce::WebBrowserComponent` (`plugin/Source/ui/public/index.html`); default editor size 400×600, resizable |
+| **Studio Receipt editor** | One WebView in `juce::WebBrowserComponent` (`plugin/Source/ui/public/index.html`); default editor size 400×600, resizable. The Living Transcript is the playback view inside it |
 | **Polymorphic transcription backend** | Local whisper.cpp (`Transcriber`) or cloud OpenAI Realtime WebSocket API (`OpenAICloudTranscriber`), switchable via CLI `--cloud --api-key=` |
 | **Correction feedback loop** | **Free utility:** corrections live in a session `Dictionary` (case-sensitive word map + `initial_prompt` bias) and reset when the engine restarts; nothing is written and nothing leaves the machine. **Paid profile (planned, not live in this build):** when a profile API is configured and mail delivery exists, sign-in writes the active profile's dictionary (`~/.punch2pen/profiles/<id>.json`, synced through `cloud/`). Workspace seats keep each artist's dictionary isolated. See `cloud/README.md`. No prices are set. |
 | **Transport capture** | Audio captured while the host is playing or recording. Playback of audio already on the track transcribes onto the host clock. Stopped transport does not capture. |
@@ -175,7 +175,7 @@ CI (no Wrangler browser login): paste repo Actions secrets `CLOUDFLARE_API_TOKEN
 |---|---|
 | `engine/` | Background transcription daemon (whisper.cpp, OpenAI Realtime, IPC server, coordinator loop) |
 | `engine/tests/` | Unit tests for coordinator, dictionary, account manager, profile API client, protocol serialization, OpenAI JSON |
-| `plugin/` | JUCE DAW plugin — audio capture, IPC client, Living Transcript WebView |
+| `plugin/` | JUCE DAW plugin — audio capture, IPC client, Studio Receipt WebView |
 | `plugin/Source/` | C++ plugin sources (`PluginProcessor`, `PluginEditor`, `WebViewEditor`, `IPCClient`, `RingBuffer`) |
 | `plugin/tests/` | Unit tests for RingBuffer, IPCClient, and PluginProcessor state persistence |
 | `shared/` | Protocol definitions shared between plugin and engine (`Protocol.h`) |
